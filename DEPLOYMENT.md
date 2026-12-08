@@ -309,6 +309,13 @@ Users can browse the site completely anonymously.
 
 ## Troubleshooting
 
+### Build fails at `schema.prisma:7` (`url = env("DATABASE_URL")`) on `/categories` or `/`
+
+Prisma got no usable `DATABASE_URL` during the build. Check in this order:
+1. **`turbo.json` declares the variable.** Turborepo 2 runs in strict env mode and passes a task only the variables listed in its `env`. The `build` task lists `DATABASE_URL`, `DIRECT_URL` and `NEXT_PUBLIC_APP_URL`. Any new server-side env var must be added there too, or it silently disappears on Vercel. It works locally only because Prisma falls back to `packages/db/.env`.
+2. **The variable is set in Vercel** for the Production environment, and the value is the URL-encoded one from your `.env` (`PROD_DATABASE_URL`). A password containing `?`, `@`, `#` or `/` must be encoded.
+3. **Production has tables and data** (`pnpm db:copy-to-prod`). The home and categories pages query the database at build time.
+
 ### Build fails with "@prisma/client did not initialize yet"
 
 The Prisma client wasn't generated during install. `packages/db/package.json` has `"postinstall": "prisma generate"` for this. Check that it's still there and that the Vercel build log shows `packages/db postinstall$ prisma generate`.
