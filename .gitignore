@@ -1,0 +1,52 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Environment — every .env variant (backups included) except the template
+.env*
+!.env.example
+
+# Build outputs
+.next/
+dist/
+out/
+
+# Turbo
+.turbo/
+
+# Prisma generated
+packages/db/node_modules/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Playwright
+/test-results/
+/playwright-report/
+/playwright/.cache/
+
+# TypeScript incremental build info
+*.tsbuildinfo
+
+# Local-only notes and agent instruction files
+CLAUDE.md
+AGENTS.md
+.claude/
+SESSION_NOTES.md
+
+# Local scraper audit outputs (database IDs / raw scraped data)
+gf-audit-*
+gf-menu-items*
+gf-unverified-ids.txt

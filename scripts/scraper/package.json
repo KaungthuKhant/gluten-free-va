@@ -1,0 +1,31 @@
+{
+  "name": "@gluten-free/scraper",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "discover": "tsx src/index.ts --stage discover",
+    "scrape": "tsx src/index.ts --stage scrape",
+    "chains": "tsx src/index.ts --stage chains",
+    "reviews": "tsx src/index.ts --stage reviews",
+    "run:all": "tsx src/index.ts --stage all",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.39.0",
+    "@gluten-free/db": "workspace:*",
+    "@gluten-free/types": "workspace:*",
+    "cheerio": "^1.0.0",
+    "dotenv": "^16.4.5",
+    "fastest-levenshtein": "^1.0.16",
+    "p-limit": "^6.1.0",
+    "pdf-parse": "^1.1.1",
+    "playwright": "^1.48.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.9.0",
+    "@types/pdf-parse": "^1.1.4",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3"
+  }
+}

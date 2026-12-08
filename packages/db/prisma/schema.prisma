@@ -1,0 +1,113 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  // directUrl is used by Prisma Migrate only (bypasses the connection pooler).
+  // Set this in .env when running migrations against Supabase.
+  // Leave it unset for local development — it is optional.
+  directUrl = env("DIRECT_URL")
+}
+
+model Restaurant {
+  id                  String   @id @default(cuid())
+  googlePlaceId       String   @unique
+  yelpBusinessId      String?  @unique
+  name                String
+  slug                String   @unique
+  address             String
+  city                String
+  state               String
+  zipCode             String?
+  latitude            Float
+  longitude           Float
+  phone               String?
+  websiteUrl          String?
+  googleRating        Float?
+  googleReviewCount   Int      @default(0)
+  yelpRating          Float?
+  yelpReviewCount     Int      @default(0)
+  priceLevel          Int?
+  // GF status: hasGlutenFree = dedicated GF items; hasGlutenFreeOption = can be modified
+  hasGlutenFree       Boolean  @default(false)
+  hasGlutenFreeOption Boolean  @default(false)
+  gfConfidence        Float    @default(0) // 0.0–1.0 classifier confidence
+  gfSource            String? // 'menu_scrape' | 'api_attribute' | 'chain_guide' | 'allergen_chart' | 'reviews'
+  allergenSummary     String? // plain-English summary from Claude when menu is a PDF
+  scrapeStatus        String   @default("pending") // pending | scraped | failed | no_website
+  lastScrapedAt       DateTime?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  menuItems  MenuItem[]
+  categories RestaurantCategory[]
+  scrapeLogs ScrapeLog[]
+
+  @@index([hasGlutenFree])
+  @@index([hasGlutenFreeOption])
+  @@index([scrapeStatus])
+  @@index([city, state])
+}
+
+model FoodCategory {
+  id           Int    @id @default(autoincrement())
+  name         String @unique
+  slug         String @unique
+  iconEmoji    String?
+  displayOrder Int    @default(0)
+
+  restaurants RestaurantCategory[]
+}
+
+model RestaurantCategory {
+  restaurantId String
+  categoryId   Int
+  isPrimary    Boolean @default(false)
+  source       String // 'google' | 'yelp' | 'inferred'
+
+  restaurant Restaurant   @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  category   FoodCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([restaurantId, categoryId])
+  @@index([categoryId])
+}
+
+model MenuItem {
+  id                 String   @id @default(cuid())
+  restaurantId       String
+  name               String
+  description        String?
+  section            String? // "Appetizers" | "Entrees" | "Desserts" etc.
+  price              Float?
+  isGlutenFree       Boolean  @default(false)
+  isGlutenFreeOption Boolean  @default(false) // can be modified to be GF
+  allergenNotes      String?
+  rawText            String? // original scraped text for debugging
+  createdAt          DateTime @default(now())
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@index([restaurantId])
+  @@index([isGlutenFree])
+  @@index([isGlutenFreeOption])
+}
+
+model ScrapeLog {
+  id           String   @id @default(cuid())
+  restaurantId String
+  scrapeType   String // 'menu_page' | 'homepage' | 'api_discovery'
+  urlScraped   String?
+  status       String // 'success' | 'failed' | 'blocked' | 'timeout'
+  itemsFound   Int      @default(0)
+  gfItemsFound Int      @default(0)
+  errorMessage String?
+  durationMs   Int?
+  createdAt    DateTime @default(now())
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@index([restaurantId])
+  @@index([createdAt])
+}
