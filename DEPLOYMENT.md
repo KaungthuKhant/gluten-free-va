@@ -40,56 +40,15 @@ The website is also protected by security headers (already configured in `apps/w
 - A **Supabase** account (free) — hosts the database
 - The local setup already working (follow `LOCAL_SETUP.md` first)
 
+> **Free-tier pause:** Supabase pauses free projects after 7 days without any database activity. The site then shows errors until you click **Restore project** in the Supabase dashboard. Regular visitors prevent it. So would any scheduled ping, e.g. a free uptime monitor hitting `/api/categories` daily.
+
 ---
 
-## Step 1 — Push Your Code to GitHub
+## Step 1 — Code on GitHub (done)
 
-Vercel deploys directly from a GitHub repository. Every time you push new code, Vercel automatically rebuilds the site.
+The code is already at **https://github.com/KaungthuKhant/gluten-free-va**. Vercel deploys from that repository and rebuilds the site on every `git push` to `main`.
 
-### Create a GitHub repository
-
-1. Go to https://github.com and sign in.
-2. Click the **+** icon in the top-right corner → **New repository**.
-3. Fill in the form:
-   - **Repository name:** `glutenfree-va` (or anything you prefer)
-   - **Visibility:** Select **Private** — this keeps your code private. You can make it public later if you want to show it off in your portfolio.
-   - Leave everything else as the default
-   - Click **Create repository**
-4. GitHub will show you a page with setup instructions. Copy the repository URL — it looks like: `https://github.com/your-username/glutenfree-va.git`
-
-### Push your local code
-
-In your terminal, from the `GlutenFreeWebsite` folder:
-
-```bash
-# Initialize Git (if not already done)
-git init
-
-# Add a .gitignore safety check — confirm .env is listed
-cat .gitignore | grep ".env"
-# You should see:  .env
-# If you don't see it, STOP and add ".env" to .gitignore before continuing
-```
-
-```bash
-# Stage all files for the first commit
-git add .
-
-# Create the first commit
-git commit -m "Initial commit"
-
-# Connect your local folder to the GitHub repository you just created
-# Replace the URL below with your actual repository URL
-git remote add origin https://github.com/your-username/glutenfree-va.git
-
-# Push the code to GitHub
-git branch -M main
-git push -u origin main
-```
-
-5. Refresh your GitHub repository page — you should see all your project files listed there.
-
-> **Safety check:** Look through the file list on GitHub. You should see `.env.example` but NOT `.env`. If you see a `.env` file, stop immediately — delete it from GitHub and add `.env` to your `.gitignore`.
+> **Safety check:** the GitHub file list shows `.env.example` but no `.env`, `.env.bak.*` or `CLAUDE.md`. `.gitignore` excludes every `.env*` file except the template.
 
 ---
 
@@ -105,7 +64,7 @@ Supabase provides a hosted PostgreSQL database with built-in security. Your data
 
 3. Fill in the form:
    - **Organization:** your personal organization (created automatically)
-   - **Project name:** `glutenfree-va`
+   - **Project name:** `gluten-free-va`
    - **Database password:** Click **Generate a password** and copy it somewhere safe (a password manager or a notes app). You will need it in a moment. Do not use a simple password — use the generated one.
    - **Region:** Select **US East (N. Virginia)** — this is geographically close to Mechanicsville, VA
    - Click **Create new project**
@@ -116,116 +75,56 @@ Supabase provides a hosted PostgreSQL database with built-in security. Your data
 
 Once the project is ready:
 
-1. In the left sidebar, click **Project Settings** (the gear icon at the bottom).
-2. Click **Database** in the settings menu.
-3. Scroll down to the **Connection string** section.
-4. You will see a dropdown set to **URI**. You need two connection strings:
-
-   **Pooled connection (for the live app):**
-   - In the dropdown, select **Transaction** mode
-   - The connection string will look like:
-     `postgresql://postgres.[ref]:[YOUR-PASSWORD]@aws-0-us-east-1.pooler.supabase.com:6543/postgres`
-   - Note the port: **6543**
-   - Copy this string and paste your actual password where it says `[YOUR-PASSWORD]`
-   - Save it — this is your `DATABASE_URL` for production
-
-   **Direct connection (for running migrations):**
-   - In the dropdown, select **Session** mode  
-   - The port will change to **5432**
-   - Copy this string and paste your actual password
-   - Save it — this is your `DIRECT_URL` for running migrations
+1. Click the **Connect** button at the top of the project dashboard. (In older dashboards it's under **Project Settings → Database → Connection string**.)
+2. Under **Connection String** (URI), you need two of the pooler strings:
+   - **Transaction pooler**, port **6543**: the live website's `DATABASE_URL`. Looks like `postgresql://postgres.[ref]:[YOUR-PASSWORD]@aws-0-us-east-1.pooler.supabase.com:6543/postgres`.
+   - **Session pooler**, port **5432**: for migrations and the data copy (`DIRECT_URL`).
+3. In both, replace `[YOUR-PASSWORD]` with the password from step 3 above. If the password has symbols like `@`, `#` or `/`, URL-encode them (`@` → `%40`), or generate a password without symbols.
 
 > Keep these connection strings private. Anyone with a connection string can read and write your database.
 
 ---
 
-## Step 3 — Run Migrations on the Supabase Database
+## Step 3 — Save the Supabase URLs in your local `.env`
 
-You need to create the same tables in Supabase that you have locally. You do this by running `prisma migrate deploy` from your computer, pointed at the Supabase database.
-
-### Update your local `.env` temporarily
-
-Open your local `.env` file and replace the `DATABASE_URL` and `DIRECT_URL` values with your Supabase connection strings:
+Add the two connection strings from Step 2 to the **root** `.env` as new variables. Your local `DATABASE_URL` / `DIRECT_URL` stay pointed at Docker:
 
 ```env
-DATABASE_URL="postgresql://postgres.[ref]:[YOUR-PASSWORD]@aws-0-us-east-1.pooler.supabase.com:6543/postgres?pgbouncer=true"
-DIRECT_URL="postgresql://postgres.[ref]:[YOUR-PASSWORD]@aws-0-us-east-1.pooler.supabase.com:5432/postgres"
+# Production database (Supabase). Used only by `pnpm db:copy-to-prod`.
+PROD_DATABASE_URL="postgresql://postgres.[ref]:[YOUR-PASSWORD]@aws-0-us-east-1.pooler.supabase.com:6543/postgres?pgbouncer=true"
+PROD_DIRECT_URL="postgresql://postgres.[ref]:[YOUR-PASSWORD]@aws-0-us-east-1.pooler.supabase.com:5432/postgres"
 ```
 
-Add `?pgbouncer=true` to the end of the `DATABASE_URL` (the pooled one) — this tells Prisma it's behind a connection pooler.
-
-> Your Google and Yelp API keys stay in `.env` as they are — you'll need them shortly.
-
-### Run the migrations
-
-Use `migrate:deploy` (not `migrate:dev`) when targeting a production database. This applies all existing migration files silently — no prompts, no schema drift checks.
-
-```bash
-pnpm --filter @gluten-free/db migrate:deploy
-```
-
-You should see output like:
-```
-Applying migration `20260101000000_initial_schema`
-Applying migration `20260611163150_add_allergen_summary`
-All migrations have been successfully applied.
-```
-
-Then seed the food categories into Supabase:
-
-```bash
-pnpm db:seed
-```
-
-You should see:
-```
-✓ Seeded 22 food categories
-```
-
-### Verify in Supabase
-
-1. Go back to your Supabase project dashboard.
-2. Click **Table Editor** in the left sidebar.
-3. You should see tables like `Restaurant`, `FoodCategory`, `MenuItem`, etc. listed on the left.
-4. Click on `FoodCategory` — you should see 22 rows (American, Italian, Mexican, etc.).
+- `PROD_DATABASE_URL` is the **Transaction pooler** (port 6543) with `?pgbouncer=true` added. It's what the live site uses; you paste it into Vercel in Step 6.
+- `PROD_DIRECT_URL` is the **Session pooler** (port 5432). Migrations and the data copy use it. Don't use the "Direct connection" host (`db.[ref].supabase.co`): it is IPv6-only and fails on many home networks.
+- `.env` is gitignored, so these never reach GitHub.
 
 ---
 
-## Step 4 — Populate the Production Database with Restaurant Data
+## Step 4 — Copy your local database to Supabase
 
-The scraper runs on your computer but will write data directly into the Supabase database (since your `.env` now points there).
+Don't re-run the scraper against production. It takes 20–45 minutes, costs Google and Anthropic credit, and would undo cleanups made in the local database. Copy the local database instead. Docker must be running:
 
 ```bash
-pnpm scraper:run
+pnpm db:copy-to-prod
 ```
 
-This runs the full pipeline:
-1. **Discovery** — searches a 70-point grid across Mechanicsville, Richmond, Short Pump and the wider metro using Google Places (and optionally Yelp). Expected result: **500–800 unique restaurants**.
-2. **Menu scraping** — visits each restaurant's website with a headless browser to find the menu page.
-3. **Classification** — HTML menus are classified with regex. If `ANTHROPIC_API_KEY` is set, Claude Haiku also classifies PDF menus (including scanned ones) and screenshots of near-empty or image-only pages; without the key those restaurants get no GF data. Expect a few dollars of Anthropic usage for a full run.
+`scripts/db-copy-to-prod.sh` does three things:
+1. **Migrations:** runs `prisma migrate deploy` against `PROD_DIRECT_URL`, creating any missing tables.
+2. **Data copy:** dumps the local data (`pg_dump --data-only`) and loads it into Supabase in **one transaction**, after truncating the production tables. If anything fails, production is left exactly as it was.
+3. **Check:** prints local vs production row counts. They must match (e.g. Restaurant 855 | 855).
 
-After classification, two more stages run:
-- **Chains:** reads each national chain's allergen guide once and applies it to every location (needs `ANTHROPIC_API_KEY`). When nothing is labelled gluten-free, items with no wheat/gluten mark in the chain's allergen chart count as GF (`gfSource: "allergen_chart"`). Charts are read with Claude Sonnet, which costs a few cents per chart.
-- **Reviews:** checks Google (and Yelp) reviews for gluten-free mentions on restaurants whose menu can't be scraped. Review text is never stored, only a verdict and a one-line summary. This uses some of the Google Places monthly credit (one Place Details call per restaurant checked).
+It asks you to type `yes` first; `--yes` skips the prompt. `psql` and `pg_dump` run inside the Postgres container, so nothing extra needs installing.
 
-This takes **20–45 minutes**. Let it finish completely.
+**Copy before the first Vercel deploy.** The home and categories pages are pre-built from the database at deploy time, so an empty database would give an empty home page for up to an hour.
 
-When done, go to **Table Editor** in Supabase and click `Restaurant` — you should see hundreds of rows.
+### Refreshing the data later
 
-### Restore your local `.env` after scraping
+1. Run the scraper locally as usual (`pnpm scraper:run`, or one stage).
+2. Check the results on `localhost:3000`.
+3. Run `pnpm db:copy-to-prod`.
 
-Once the scraper finishes, switch your `.env` back to the local Docker database for day-to-day development:
-
-```env
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/glutenfreedb"
-DIRECT_URL="postgresql://postgres:postgres@localhost:5432/glutenfreedb"
-```
-
-> Use port **5433** instead if you set `POSTGRES_HOST_PORT=5433` to avoid a clash with a
-> native PostgreSQL install. Remember to update **both** `.env` files — the root one and
-> `packages/db/.env`, which is the one the Prisma CLI reads.
-
-Keep the Supabase connection strings saved elsewhere (a notes app or password manager) for when you need to re-run the scraper in the future.
+The live pages pick up the new data within an hour (ISR). Redeploy in Vercel to see it immediately.
 
 ---
 
@@ -239,7 +138,7 @@ Vercel will build and host the Next.js website. It automatically deploys wheneve
 
 2. Once logged in, click **Add New** → **Project**.
 
-3. You'll see a list of your GitHub repositories. Find `glutenfree-va` and click **Import**.
+3. You'll see a list of your GitHub repositories. Find `gluten-free-va` and click **Import**.
 
 4. Vercel will auto-detect that it's a Next.js monorepo. You need to configure it correctly:
 
@@ -282,7 +181,7 @@ Add these three variables one at a time by typing the name in the left field and
 - **Name:** `NEXT_PUBLIC_APP_URL`
 - **Value:** You don't know the URL yet — Vercel assigns one after deployment. For now, type:
   ```
-  https://glutenfree-va.vercel.app
+  https://gluten-free-va.vercel.app
   ```
   You can update this after deployment once you know the exact URL.
 - **Environments:** Check **Production** only
@@ -305,7 +204,7 @@ This takes about 2–3 minutes. You'll see a live build log.
 
 When it finishes, you'll see a **Congratulations** screen with your live URL, something like:
 ```
-https://glutenfree-va.vercel.app
+https://gluten-free-va.vercel.app
 ```
 
 Click **Visit** to open your live site.
@@ -356,16 +255,11 @@ If you want a custom domain name (like `glutenfreeVA.com`) instead of the `.verc
 
 ## Keeping the Data Fresh
 
-Restaurant menus change over time. To refresh the data:
+Menus change over time. The scraper always runs **locally** against the Docker database; production gets a copy:
 
-1. Temporarily update your local `.env` to point to the Supabase database (Step 4 above)
-2. Run the scraper:
-   ```bash
-   pnpm scraper:run
-   ```
-3. Switch `.env` back to the local Docker database when done
-
-The scraper uses `upsert` (update-or-insert), so running it again will update existing restaurants and add new ones — it will not create duplicates.
+1. Run the scraper locally (`pnpm scraper:run`, or a single stage).
+2. Check the results on `localhost:3000`.
+3. Run `pnpm db:copy-to-prod` (Step 4).
 
 `pnpm scraper:run` only re-scrapes menus still marked `pending`. To refresh restaurants that already have data, or retry failures, use the scrape-stage flags `--retry-failed` or `--ids-file <path>` (see LOCAL_SETUP.md → "Re-scraping specific restaurants").
 
@@ -414,6 +308,10 @@ Users can browse the site completely anonymously.
 ---
 
 ## Troubleshooting
+
+### Build fails with "@prisma/client did not initialize yet"
+
+The Prisma client wasn't generated during install. `packages/db/package.json` has `"postinstall": "prisma generate"` for this. Check that it's still there and that the Vercel build log shows `packages/db postinstall$ prisma generate`.
 
 ### Build fails in Vercel with "Cannot find module @gluten-free/db"
 

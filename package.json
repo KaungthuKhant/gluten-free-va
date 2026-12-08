@@ -15,6 +15,7 @@
     "db:generate": "pnpm --filter @gluten-free/db generate",
     "db:migrate": "pnpm --filter @gluten-free/db migrate:dev",
     "db:seed": "pnpm --filter @gluten-free/db seed",
+    "db:copy-to-prod": "bash scripts/db-copy-to-prod.sh",
     "scraper:discover": "pnpm --filter @gluten-free/scraper discover",
     "scraper:scrape": "pnpm --filter @gluten-free/scraper scrape",
     "scraper:chains": "pnpm --filter @gluten-free/scraper chains",

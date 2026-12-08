@@ -59,7 +59,7 @@ pnpm dev                    # http://localhost:3000
 ```
 
 - **[LOCAL_SETUP.md](LOCAL_SETUP.md):** step-by-step local setup, getting API keys, and troubleshooting
-- **[DEPLOYMENT.md](DEPLOYMENT.md):** deploying to Vercel with a Supabase database
+- **[DEPLOYMENT.md](DEPLOYMENT.md):** deploying to Vercel with a Supabase database. Production data is a copy of the local database: run `pnpm db:copy-to-prod` after scraping.
 
 ## API
 
