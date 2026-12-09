@@ -2,6 +2,8 @@
 
 Find restaurants with gluten-free food around Mechanicsville and Richmond, Virginia.
 
+**Live site:** https://gluten-free-va.vercel.app
+
 The site discovers about 850 local restaurants, reads their menus, and shows which ones mark dishes as **gluten-free (GF)** or **can be made gluten-free (GFO)**. You can search and filter them by cuisine, GF status, and name.
 
 ## Features

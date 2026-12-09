@@ -316,6 +316,10 @@ Prisma got no usable `DATABASE_URL` during the build. Check in this order:
 2. **The variable is set in Vercel** for the Production environment, and the value is the URL-encoded one from your `.env` (`PROD_DATABASE_URL`). A password containing `?`, `@`, `#` or `/` must be encoded.
 3. **Production has tables and data** (`pnpm db:copy-to-prod`). The home and categories pages query the database at build time.
 
+### A fix is pushed but the build still fails the same way
+
+**Redeploy** rebuilds the *same commit* as the deployment you clicked, not the newest code. Check the commit message shown on the deployment, and redeploy the one for your latest commit. Pushing any new commit to `main` also builds the newest code.
+
 ### Build fails with "@prisma/client did not initialize yet"
 
 The Prisma client wasn't generated during install. `packages/db/package.json` has `"postinstall": "prisma generate"` for this. Check that it's still there and that the Vercel build log shows `packages/db postinstall$ prisma generate`.
